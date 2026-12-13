@@ -1,0 +1,13 @@
+__pycache__/
+.venv/
+.pytest_cache/
+.mplconfig/
+/data/raw/*.csv
+/data/raw/*:Zone.Identifier
+/data/processed/
+*.duckdb
+*.duckdb.wal
+*.parquet
+.env
+.env.*
+!.env.example

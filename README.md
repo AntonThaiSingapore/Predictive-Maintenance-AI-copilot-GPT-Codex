@@ -4,12 +4,12 @@
 
 **Author:** Anton Thai  
 **Portfolio:** https://antonthai.dev  
-**Status:** Design and dataset feasibility reviewed (12 December 2026); implementation and model validation pending.
+**Status** · Gate A data-readiness review. The local pipeline, audit and EDA are implemented. Model validation and the replay application are scheduled for later gates.
 
 ## Executive overview
-This independent portfolio case study explores how historical industrial packaging-machine state and alarm logs can be transformed into actionable early warnings of operational downtime. It combines a reproducible Python/SQL machine learning pipeline with a browser-based reliability dashboard and an evidence-grounded Industrial AI Copilot.
+This independent portfolio case study explores whether historical packaging-machine state and alarm logs can support early warnings of operational downtime. The implemented Python and DuckDB pipeline verifies the source, reconstructs UTC machine hours and produces the evaluation cohort. Later gates add model validation, a reliability dashboard and an evidence-grounded Industrial AI Copilot.
 
-The project uses PIADE, a public industrial dataset from five packaging machines observed during 2020–2022. It is a historical replay, not a live factory connection. The application forecasts downtime burden, identifies unusual operating patterns, explains model predictions, and supports human maintenance triage. It does not diagnose confirmed component faults, estimate remaining useful life (RUL), or claim actual downtime savings.
+The project uses PIADE, a public dataset from five industrial packaging machines observed during 2020–2022. The planned application will replay historical conditions, estimate next-hour downtime burden and present evidence for human maintenance triage. Verified component diagnoses, remaining useful life and actual downtime savings require other evidence.
 
 ## Business problem and audience
 Production engineers, maintenance engineers and reliability managers need to prioritize which machines to investigate, understand recent alarm patterns and plan inspections before operational disruption worsens. The prototype answers:
@@ -22,17 +22,17 @@ Production engineers, maintenance engineers and reliability managers need to pri
 | Input | Verified dimensions | Role |
 | --- | ---: | --- |
 | raw_data.csv | 429,394 × 10 | Source of chronological, boundary-clipped features, labels, event evidence |
-| sequences_1h_data.csv | 23,376 × 164 | Published aggregate exploration and reconciliation; not the default forecasting input |
+| sequences_1h_data.csv | 23,376 × 164 | Published aggregate exploration and reconciliation |
 | PIADE_Dataset_Technical_Specification.md | Supplied notes | Context; some claims corrected or qualified by the audit |
 
-Preliminary screening of raw intervals identified 28,310 eligible prediction opportunities with valid next-hour observations, including 5,525 positive outcomes (19.52%). These counts use the specific coverage and operating-activity rules in the dataset audit; they are not model results. The original hourly data contains cross-boundary duration attribution and selective sampling, so a separate time-safe hourly dataset is required.
+Gate A reconstructed 76,779 machine-hours, including 31,154 with no observations. Of 29,078 origins eligible from past evidence, 28,312 have evaluable next-hour outcomes and 5,525 meet the ten-minute threshold (19.51%). Quarantining the actual overlap portions restores two negative origins relative to the preliminary audit. The published hourly state fractions match start-hour attribution for every row and are used for reconciliation. See the [data card](docs/10_DATA_CARD.md) and [Gate A review](docs/12_GATE_A_REVIEW.md).
 
 ## Solution architecture
 1. Local analytical pipeline: immutable CSV → DuckDB → quality controls → clock-hour features and future targets.
-2. ML: prevalence/persistence baselines → logistic regression → gradient-boosted trees, with optional Isolation Forest.
+2. Planned ML: prevalence/persistence baselines → logistic regression → gradient-boosted trees, with a separate Isolation Forest score.
 3. Explainability: held-out performance, permutation importance, local SHAP contributions, documented limitations.
 4. Historical replay: versioned, bounded evidence and out-of-sample predictions served through a Next.js dashboard on Vercel.
-5. Copilot: server-side, read-only tools retrieve evidence and model explanations; the language model synthesizes a cited, uncertainty-aware maintenance briefing.
+5. Planned Copilot: server-side, read-only tools retrieve replay evidence and model explanations. The default briefing uses deterministic evidence summaries.
 
 ## Planned application
 - Fleet overview with observed reliability metrics and risk by machine.
@@ -43,7 +43,29 @@ Preliminary screening of raw intervals identified 28,310 eligible prediction opp
 - Clearly separated synthetic scenarios (demonstration only).
 
 ## Working with the project
-This package contains **documentation, not executable source code**. Extract it into the intended VS Code workspace. Place the two original CSVs under `data/raw/` (or tell Codex their existing paths); retain them unchanged. Read `CODEX_START_PROMPT.md` and `AGENTS.md` before implementation. See the document index below.
+This dedicated checkout contains the local analytics package, SQL transformations and Gate A tests. Use CPython 3.11 and the pinned [Gate A requirements](requirements-gate-a.txt). The reference build used Python 3.11.14, DuckDB 1.2.1, pandas 2.3.3 and Matplotlib 3.10.7 on Linux x86-64. Keep the supplied input bytes unchanged. The build verifies both CSVs and the source notes against the audit before reading data.
+
+**Linux or macOS shell**
+
+```bash
+python3.11 -m venv .venv
+.venv/bin/python -m pip install -r requirements-gate-a.txt
+.venv/bin/python -m analytics.gate_a
+.venv/bin/python -m unittest discover -s tests -v
+```
+
+**Windows PowerShell**
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-gate-a.txt
+.\.venv\Scripts\python.exe -m analytics.gate_a
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+Run the commands from the repository root. CSVs default to `data/raw/`. For files elsewhere, pass `--raw <path>` and `--published <path>` to `analytics.gate_a`. For an independent rebuild, add `--output data/processed/gate-a-v1-check` and set the `PIADE_GATE_A_OUTPUT` environment variable to the resulting path when running tests. The command requires a new output directory so a reviewed bundle cannot be overwritten on retry.
+
+The default local bundle lives in `data/processed/gate-a-v1/` and includes `piade.duckdb`, typed Parquet, `QA.md`, `EDA.md`, `split_counts.csv`, the coverage and other EDA figures, and a checksummed `manifest.json`. The two CSVs predate Gate A in the initial Git commit. The current ignore rule protects future untracked inputs and derivatives. See the [workspace decision](docs/DECISIONS.md#workspace-and-source-control) before release.
 
 | Document | Purpose |
 | --- | --- |
@@ -58,10 +80,14 @@ This package contains **documentation, not executable source code**. Extract it 
 | docs/07_TEST_ACCEPTANCE.md | Acceptance criteria and evaluation tests |
 | docs/08_DEPLOYMENT_RUNBOOK.md | GitHub, Vercel, configuration and rollback |
 | docs/09_LEARNING_ROADMAP.md | Step-by-step learning and portfolio narrative |
+| docs/10_DATA_CARD.md | Verified source, quality, cohort and replay assumptions |
+| docs/11_FEATURE_TARGETS.md | Implemented feature, target and split contract |
+| docs/12_GATE_A_REVIEW.md | Gate A delivery and measured acceptance results |
+| docs/DECISIONS.md | Engineering decisions and open owner reviews |
 | source/PIADE_Dataset_Technical_Specification.md | Original user-supplied specification, retained unchanged |
 
 ## Data attribution
 Tosato, D., Convento, E., Masiero, C., Susto, G. A., & Beghi, A. (2022). *Packaging Industry Anomaly DEtection (PIADE) Dataset*. Zenodo. https://doi.org/10.5281/zenodo.7071747 (version record); concept DOI https://doi.org/10.5281/zenodo.7071746. University of Padua mirror: https://researchdata.cab.unipd.it/1459/. The mirror lists both CSVs under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Attribute derived data, indicate transformations and keep source licensing distinct from the eventual application code license.
 
 ## Results and limitations
-No model has been trained or deployed as part of this documentation package. Replace this section with measured holdout results, calibration, alert burden, actual screenshot links and a deployment URL only after the build is validated. The source lacks verified maintenance work orders, component failure labels and sensor traces such as vibration or temperature. A high model risk or an unusual pattern is not a verified failure, and SHAP attribution is not causality.
+Gate A evaluates data readiness. Reporting latency is unknown, so historical features assume interval states become observable at the start and their elapsed time accrues up to the replay origin. Checking completed intervals alone retains 615 of 29,078 past-eligible origins. This makes the start-availability assumption material to interpreting any later model results. The source lacks verified maintenance work orders, component failure labels and sensor traces such as vibration or temperature. Model and deployment results will be added after their approval gates.
