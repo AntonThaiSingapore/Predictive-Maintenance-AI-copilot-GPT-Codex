@@ -39,13 +39,15 @@ At each boundary `T`, the previous clock hour must have at least 3,599 seconds o
 | s_5 | 6,359 | 531 | 8.35% |
 | Total | 28,312 | 5,525 | 19.51% |
 
-The different machine prevalences matter for pooled performance and transfer. The feasibility audit includes split-level prevalence. Gate B must freeze model and alert-policy choices before evaluating locked-test predictions. [Machine and split counts](../data/processed/gate-a-v1/split_counts.csv)
+The different machine prevalences matter for pooled performance and transfer. The feasibility audit includes split-level prevalence. Gate B froze the selected model and alert policy before evaluating the locked test, which contains 7,199 evaluable origins and 227 additional past-eligible origins with unknown outcomes. [Machine and split counts](../data/processed/gate-a-v1/split_counts.csv) · [Gate B review](14_GATE_B_REVIEW.md)
 
 ## Intended use and limitations
 
-The historical replay assumes a state and its alarm become visible at the interval start. Duration evidence for an ongoing interval stops at the origin. The source supplies final records and does not establish when a live consumer would receive updates. Requiring interval closure by `T` retains 615 of 29,078 past-eligible origins (2.11%). The test split retains 130 of 7,199 evaluable origins under that assumption, including zero for `s_2`. A real installation would need timestamped event delivery and documented update semantics before interpreting this as live forecasting utility.
+Anton Thai approved the historical replay assumption that a state and its alarm become visible at interval start. Duration evidence for an ongoing interval stops at the origin. The source supplies final records and does not establish when a live consumer would receive updates. Requiring interval closure by `T` retains 615 of 29,078 past-eligible origins (2.11%). The test split retains 130 of 7,199 evaluable origins under that assumption, including zero for `s_2`. A real installation would need timestamped event delivery and documented update semantics before interpreting this as live forecasting utility.
 
 The outcome is tied to a logged machine state. Establishing component failures, OEM alarm mappings, repair times, remaining useful life, usable production denominators or operational savings requires additional evidence. Gaps and observation availability can change the evaluated population. The machines are the same five units across the primary chronological partitions.
+
+The Gate C application uses a private, checksummed projection of the held-out forecasts and scoped historical evidence. It keeps retrospective outcomes separate and labels the synthetic scenario namespace. [Gate C review](15_GATE_C_REVIEW.md) · [Replay manifest](../web/replay-data/manifest.json)
 
 ## Attribution
 

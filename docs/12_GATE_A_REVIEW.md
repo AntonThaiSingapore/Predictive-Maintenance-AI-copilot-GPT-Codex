@@ -1,6 +1,6 @@
 # Gate A data-readiness review
 
-**Status** · Verified locally and awaiting Anton Thai’s approval for the historical benchmark.
+**Status** · Verified locally. Anton Thai approved the cohort and event-at-start assumption for the historical benchmark.
 
 ## Measured data readiness
 
@@ -54,4 +54,4 @@ The repository is the existing dedicated Showcase 02 checkout. Read-only inspect
 
 ## Approval decision
 
-Approve the data for an **idealized historical benchmark** if interval states can be treated as observable from their recorded start in the replay. Closure-only availability retains 615 of 29,078 eligible origins (2.11%). That is substantial attrition and makes a live utility claim premature without timestamped message delivery and machine-state semantics. If approved, Gate B can freeze the chronological protocol, compare prevalence and persistence with fitted candidates, and assess utility on the locked test split.
+Anton Thai approved the data for an **idealized historical benchmark** with interval states observable from their recorded start. Closure-only availability retains 615 of 29,078 eligible origins (2.11%). This makes verified timestamped message delivery and machine-state semantics important for any future live study. Gate B used the approved cohort in the chronological comparison and locked test. [Gate B review](14_GATE_B_REVIEW.md)

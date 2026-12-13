@@ -20,10 +20,26 @@
 
 **Gate A decision** · Reconstruct an idealized replay with state changes visible at interval start and durations accrued by the origin. Use complete prior-hour coverage and recent operation for eligibility. Check future coverage in the label table only.
 
-**Alternative** · When the event record is available only at interval close, 615 of the 29,078 primary eligible origins qualify. That alternative remains an explicit availability sensitivity. Actual publication latency and update semantics are unknown. Owner approval is needed to use the event-at-start assumption for the Gate B historical benchmark.
+**Alternative** · When the event record is available only at interval close, 615 of the 29,078 primary eligible origins qualify. That alternative remains an explicit availability sensitivity. Actual publication latency and update semantics are unknown. Anton Thai approved event-at-start availability for the Gate B historical benchmark.
 
 ## Modeling inputs and time periods
 
 **Gate A decision** · Keep core features centered on recent operation, stop recurrence, alarm exposure, state transitions and quality. Keep unknown histories nullable and make coverage explicit. The original start-hour aggregate file feeds reconciliation. Archived `speed` and cumulative counters remain descriptive until their runtime semantics are verified.
 
 **Alternative** · Optional alarm-code encoding and machine identity can be evaluated after Gate A with train-only vocabularies or encoders. Prevalence and gap summaries describe feasibility. The frozen split ends at the exclusive partition boundaries specified in the ML plan.
+
+## Model selection and alert operating point
+
+**Gate B decision** · The training-fold winner is regularized logistic regression with trailing history and machine ID. Its mean fold AP was 0.5330. The best XGBoost candidate reached 0.5261, and the best logistic without machine ID reached 0.5193. The frozen model can condition on the five known machines. Independent leave-one-machine-out runs quantify the effect of a previously unseen unit.
+
+**Alternative** · XGBoost had slightly higher AP on the final test. The prespecified selection uses training folds and preserves a consistent locked-test estimate. The July–August policy yields a single 30.804% cutoff. The fleet-level test passes the utility gate, and the same cutoff on `s_2` produces 29.09 false alerts per 100 evaluable hours. Reconsidering the operating policy would require new evaluation data. [Frozen protocol](13_GATE_B_PROTOCOL.md) · [Gate B results](14_GATE_B_REVIEW.md)
+
+**Evidence and anomaly scores** · Explain the selected logistic model with additive contributions around transformed training means. Keep outcome fields in a retrospective artifact. Use separate Isolation Forest scores to explore unusual operating combinations against a reference of past-eligible training rows. The anomaly cutoff describes a validation percentile and cannot establish a physical failure.
+
+## Replay packaging and Copilot mode
+
+**Gate C decision** · Keep the Next.js app under `web/`. Store versioned gzip JSON shards by machine and UTC day. Export the full held-out origin grid, bounded past evidence, and a separate retrospective outcome store. Request-time work verifies files, joins nearby days and clips timelines. Python handles reconstruction, fitting and artifact generation offline. Bundled local fonts and figures keep the replay independent of external browser assets.
+
+**Alternative** · A database or a full raw telemetry payload could support more flexible exploratory queries. Daily files and a small private cache suit the bounded replay and keep the tool surface small. A Vercel preview still needs the release checks in Gate D.
+
+**Copilot decision** · Use a deterministic briefing behind the same bounded evidence calls. The optional provider port can order established references and is exercised with test stubs. Approved provider credentials and a durable paid-use budget would be separate release work. The code comments describe the serving boundary, and the teaching material covers the earlier frozen stages. [File guide](16_FILE_GUIDE.md) · [Learner walkthrough](17_LEARNER_GUIDE.md)

@@ -11,3 +11,10 @@ __pycache__/
 .env
 .env.*
 !.env.example
+/web/.next/
+/web/node_modules/
+/web/replay-data/
+/web/playwright-report/
+/web/test-results/
+/web/next-env.d.ts
+/web/*.tsbuildinfo

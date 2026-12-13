@@ -1,0 +1,10 @@
+# CPython 3.11, local Gate B runtime and transitive dependencies.
+-r requirements-gate-a.txt
+cloudpickle==3.1.2
+joblib==1.6.0
+narwhals==2.26.0
+nvidia-nccl-cu12==2.32.3; platform_system == "Linux"
+scikit-learn==1.9.1
+scipy==1.17.1
+threadpoolctl==3.7.0
+xgboost==3.2.0

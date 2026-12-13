@@ -4,12 +4,12 @@
 
 **Author:** Anton Thai  
 **Portfolio:** https://antonthai.dev  
-**Status** · Gate A data-readiness review. The local pipeline, audit and EDA are implemented. Model validation and the replay application are scheduled for later gates.
+**Status** · Gate C local replay and deterministic Copilot implemented. The frozen logistic model passed the fleet-level utility criteria for experimental historical replay. Release work awaits Gate D approval.
 
 ## Executive overview
-This independent portfolio case study explores whether historical packaging-machine state and alarm logs can support early warnings of operational downtime. The implemented Python and DuckDB pipeline verifies the source, reconstructs UTC machine hours and produces the evaluation cohort. Later gates add model validation, a reliability dashboard and an evidence-grounded Industrial AI Copilot.
+This independent portfolio case study explores whether historical packaging-machine state and alarm logs can support early warnings of operational downtime. The Python and DuckDB pipeline verifies the source, reconstructs UTC machine hours and produces a chronological evaluation cohort. The Next.js app presents frozen holdout predictions, observed evidence and an evidence-grounded Industrial AI Copilot briefing.
 
-The project uses PIADE, a public dataset from five industrial packaging machines observed during 2020–2022. The planned application will replay historical conditions, estimate next-hour downtime burden and present evidence for human maintenance triage. Verified component diagnoses, remaining useful life and actual downtime savings require other evidence.
+The project uses PIADE, a public dataset from five industrial packaging machines observed during 2020–2022. The app replays held-out historical conditions and presents evidence for human maintenance triage. Verified component diagnoses, remaining useful life and actual downtime savings require other evidence.
 
 ## Business problem and audience
 Production engineers, maintenance engineers and reliability managers need to prioritize which machines to investigate, understand recent alarm patterns and plan inspections before operational disruption worsens. The prototype answers:
@@ -29,12 +29,12 @@ Gate A reconstructed 76,779 machine-hours, including 31,154 with no observations
 
 ## Solution architecture
 1. Local analytical pipeline: immutable CSV → DuckDB → quality controls → clock-hour features and future targets.
-2. Planned ML: prevalence/persistence baselines → logistic regression → gradient-boosted trees, with a separate Isolation Forest score.
-3. Explainability: held-out performance, permutation importance, local SHAP contributions, documented limitations.
-4. Historical replay: versioned, bounded evidence and out-of-sample predictions served through a Next.js dashboard on Vercel.
-5. Planned Copilot: server-side, read-only tools retrieve replay evidence and model explanations. The default briefing uses deterministic evidence summaries.
+2. Local ML compares prevalence, persistence, regularized logistic and XGBoost. Isolation Forest produces a separate unusualness score.
+3. Held-out explainability includes grouped permutation importance, local linear SHAP and machine-level evidence.
+4. The Next.js historical replay serves versioned offline artifacts through bounded routes. The model runs offline in Python.
+5. The Copilot uses server-side read-only tools for deterministic evidence briefings. Retrospective outcomes and fictional scenarios have distinct modes.
 
-## Planned application
+## Local application
 - Fleet overview with observed reliability metrics and risk by machine.
 - Equipment investigation: timeline, alarm Pareto, recent transitions and raw event drill-down.
 - Prediction and explanation: one-hour risk, threshold, data quality, contributing features and forecast origin.
@@ -67,6 +67,66 @@ Run the commands from the repository root. CSVs default to `data/raw/`. For file
 
 The default local bundle lives in `data/processed/gate-a-v1/` and includes `piade.duckdb`, typed Parquet, `QA.md`, `EDA.md`, `split_counts.csv`, the coverage and other EDA figures, and a checksummed `manifest.json`. The two CSVs predate Gate A in the initial Git commit. The current ignore rule protects future untracked inputs and derivatives. See the [workspace decision](docs/DECISIONS.md#workspace-and-source-control) before release.
 
+### Fit and evaluate Gate B
+
+Use the approved Gate A bundle and the [pinned Gate B dependencies](requirements-gate-b.txt). The reference run trained on CPU with Python 3.11.14, scikit-learn 1.9.1 and XGBoost 3.2.0. The Linux XGBoost wheel includes its upstream NCCL dependency. Training and prediction explicitly use CPU.
+
+**Linux or macOS shell**
+
+```bash
+.venv/bin/python -m pip install -r requirements-gate-b.txt
+.venv/bin/python -m analytics.gate_b fit
+.venv/bin/python -m analytics.gate_b evaluate
+.venv/bin/python -m unittest discover -s tests/gate_b -v
+```
+
+**Windows PowerShell**
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-gate-b.txt
+.\.venv\Scripts\python.exe -m analytics.gate_b fit
+.\.venv\Scripts\python.exe -m analytics.gate_b evaluate
+.\.venv\Scripts\python.exe -m unittest discover -s tests/gate_b -v
+```
+
+The fit phase writes `data/processed/gate-b-v1/frozen/lock.json` and freezes the model, calibrator and validation cutoff. The evaluation phase verifies their hashes before opening the test period and produces an independent `test_access.jsonl`. Use the same fresh `--output` path for both phases to reproduce a completed run. Set `PIADE_GATE_B_OUTPUT` to test a custom output, and set `PIADE_GATE_B_REPRODUCTION` to a second completed output to compare builds. Use `--data` for a custom approved Gate A bundle and `PIADE_GATE_A_OUTPUT` when testing it. The commands and observed environment are documented in the [Gate B review](docs/14_GATE_B_REVIEW.md).
+
+### Run the Gate C replay
+
+Install Node.js 22.24.0 and use the pinned Gate B Python environment. The export verifies the existing Gate A and Gate B manifests. It does not fit a model. The `web/replay-data/` bundle contains all 7,426 eligible test forecasts and their scoped evidence. Use the existing bundle if it has already been generated. A rebuild takes a fresh `--output` directory.
+
+**Linux or macOS shell from the repository root**
+
+```bash
+.venv/bin/python -m analytics.gate_c
+cd web
+npm ci
+npm run dev
+```
+
+**Windows PowerShell from the repository root**
+
+```powershell
+.\.venv\Scripts\python.exe -m analytics.gate_c
+Set-Location web
+npm ci
+npm run dev
+```
+
+Open `http://127.0.0.1:3000`. The default view is `s_2` on 18 September 2021 at 12:00 UTC. The Copilot works in deterministic evidence mode with no account setup or provider credentials.
+
+For a production-mode check, run these commands from `web/`. Install Chromium once with `npx playwright install chromium`, or set `PIADE_CHROMIUM` to an existing Chromium binary.
+
+```bash
+npm run lint
+npm run typecheck
+npm run test
+npm run build
+npm run test:browser
+```
+
+The [Gate C review](docs/15_GATE_C_REVIEW.md) records local checks and screenshots. The [file guide](docs/16_FILE_GUIDE.md) maps source files and functions. The [learner walkthrough](docs/17_LEARNER_GUIDE.md) follows one hour from the raw files through the Copilot.
+
 | Document | Purpose |
 | --- | --- |
 | AGENTS.md | Persistent repository rules for Codex |
@@ -83,6 +143,12 @@ The default local bundle lives in `data/processed/gate-a-v1/` and includes `piad
 | docs/10_DATA_CARD.md | Verified source, quality, cohort and replay assumptions |
 | docs/11_FEATURE_TARGETS.md | Implemented feature, target and split contract |
 | docs/12_GATE_A_REVIEW.md | Gate A delivery and measured acceptance results |
+| docs/13_GATE_B_PROTOCOL.md | Prespecified training, calibration, threshold and test protocol |
+| docs/14_GATE_B_REVIEW.md | Gate B results, model and artifact links, acceptance checks |
+| docs/15_GATE_C_REVIEW.md | Replay, test results, screenshots and approval decision |
+| docs/16_FILE_GUIDE.md | File-by-file responsibilities and key functions |
+| docs/17_LEARNER_GUIDE.md | Step-by-step introduction using a real replay origin |
+| docs/18_COPILOT_EVALUATION.md | Fixed question suite, scope checks and fallback results |
 | docs/DECISIONS.md | Engineering decisions and open owner reviews |
 | source/PIADE_Dataset_Technical_Specification.md | Original user-supplied specification, retained unchanged |
 
@@ -90,4 +156,6 @@ The default local bundle lives in `data/processed/gate-a-v1/` and includes `piad
 Tosato, D., Convento, E., Masiero, C., Susto, G. A., & Beghi, A. (2022). *Packaging Industry Anomaly DEtection (PIADE) Dataset*. Zenodo. https://doi.org/10.5281/zenodo.7071747 (version record); concept DOI https://doi.org/10.5281/zenodo.7071746. University of Padua mirror: https://researchdata.cab.unipd.it/1459/. The mirror lists both CSVs under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Attribute derived data, indicate transformations and keep source licensing distinct from the eventual application code license.
 
 ## Results and limitations
-Gate A evaluates data readiness. Reporting latency is unknown, so historical features assume interval states become observable at the start and their elapsed time accrues up to the replay origin. Checking completed intervals alone retains 615 of 29,078 past-eligible origins. This makes the start-availability assumption material to interpreting any later model results. The source lacks verified maintenance work orders, component failure labels and sensor traces such as vibration or temperature. Model and deployment results will be added after their approval gates.
+On the 7,199-origin locked test, logistic regression achieved **0.479 average precision**, **0.1240 Brier score**, and **43.0% recall** at **6.72 false alerts per 100 evaluable hours**. Prevalence and persistence reached AP 0.183 and 0.380. Machine `s_2` had 29.09 false alerts per 100 at the same cutoff. The fleet-level pass supports experimental historical replay with machine-level results shown. [Experiment report](data/processed/gate-b-v1/evaluation/EXPERIMENT.md) · [Model card](data/processed/gate-b-v1/evaluation/MODEL_CARD.md)
+
+The owner approved the event-at-start assumption for the replay. Reporting latency remains unknown. Checking completed intervals alone retained 615 of 29,078 past-eligible origins in Gate A, so model results depend on the assumed evidence timing. The source lacks verified maintenance work orders, component failure labels and sensor traces such as vibration or temperature. Gate B reports performance on logged next-hour downtime burden and separates the Isolation Forest score from predicted probability.
