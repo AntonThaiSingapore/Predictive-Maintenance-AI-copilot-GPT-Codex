@@ -3,6 +3,7 @@ import test from "node:test";
 import { POST } from "@/app/api/copilot/route";
 import type { CopilotSelection } from "@/lib/contracts";
 import { answerCopilot, validateEvidence } from "@/server/copilot";
+import { openRouterOptions } from "@/server/openrouter";
 import { replayContext } from "@/server/replay";
 
 const context: Extract<CopilotSelection, { mode: "historical" }> = {
@@ -252,6 +253,65 @@ test("provider outage, quota, unrecognized ID, and timeout fall back", async () 
 			await answerCopilot(context, "Explain the risk", failure),
 			expected,
 		);
+});
+
+test("OpenRouter chooses only a scoped view or rearranges verified references", async () => {
+	const environment = {
+		COPILOT_OPENROUTER_ENABLED: "true",
+		OPENROUTER_API_KEY: "local-test-key",
+	};
+	assert.deepEqual(openRouterOptions({ OPENROUTER_API_KEY: "local-test-key" }), {});
+	assert.deepEqual(openRouterOptions({ ...environment, VERCEL: "1" }), {});
+	let calls = 0;
+	const mock: typeof fetch = async (url, init) => {
+		calls += 1;
+		assert.equal(url, "https://openrouter.ai/api/v1/chat/completions");
+		assert.equal(init?.redirect, "error");
+		const headers = new Headers(init?.headers);
+		assert.equal(headers.get("authorization"), "Bearer local-test-key");
+		const options = JSON.parse(String(init?.body));
+		assert.equal(options.model, "openrouter/free");
+		assert.deepEqual(options.provider.max_price, { prompt: 0, completion: 0, request: 0 });
+		assert.equal(options.provider.data_collection, "deny");
+		assert.ok(!String(init?.body).includes("gate-b-v1"));
+		assert.ok(!String(init?.body).includes("55.5%"));
+		const input = JSON.parse(options.messages[1].content);
+		const content = "question" in input
+			? { view: "risk" }
+			: { order: input.references.map(({ index }: { index: number }) => index).reverse() };
+		return Response.json({ choices: [{ finish_reason: "stop", message: { content: JSON.stringify(content) } }] });
+	};
+	const options = openRouterOptions(environment, mock);
+	const reference = await answerCopilot(context, "Explain the forecast");
+	const routed = await answerCopilot(context, "Which signals are pushing the score higher?", options);
+	assert.equal(routed.engine, "validated-provider-plan");
+	assert.deepEqual(routed.sections, reference.sections);
+	assert.equal(calls, 1);
+	const ordered = await answerCopilot(context, "Explain the forecast", options);
+	assert.equal(ordered.engine, "validated-provider-plan");
+	assert.deepEqual(ordered.evidence.map(({ id }) => id), reference.evidence.map(({ id }) => id).reverse());
+	assert.equal(calls, 2);
+	const refused = await answerCopilot(context, "Tell me what happened in the next hour", options);
+	assert.equal(refused.status, "limited");
+	assert.equal((await answerCopilot(simulation, "Summarize this scenario", options)).engine, "deterministic");
+	assert.equal(calls, 2);
+});
+
+test("OpenRouter rejects an invented view or quota exhaustion and keeps the briefing", async () => {
+	const environment = {
+		COPILOT_OPENROUTER_ENABLED: "true",
+		OPENROUTER_API_KEY: "local-test-key",
+	};
+	const question = "Which signals are pushing the score higher?";
+	const expected = await answerCopilot(context, question);
+	const payload = Response.json({ choices: [{
+		finish_reason: "stop",
+		message: { content: JSON.stringify({ view: "retrospective" }) },
+	}] });
+	const invalid = openRouterOptions(environment, async () => payload);
+	assert.deepEqual(await answerCopilot(context, question, invalid), expected);
+	const exhausted = openRouterOptions(environment, async () => new Response("quota", { status: 429 }));
+	assert.deepEqual(await answerCopilot(context, question, exhausted), expected);
 });
 
 test("the public handler bounds rate, payload and mode", async () => {

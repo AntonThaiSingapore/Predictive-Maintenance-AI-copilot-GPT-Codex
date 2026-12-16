@@ -217,6 +217,15 @@ main {
 	gap: 22px;
 	margin-bottom: 22px;
 }
+.replay-intro-actions {
+	display: flex;
+	align-items: flex-end;
+	flex-direction: column;
+	gap: 8px;
+	flex-shrink: 0;
+	font-size: 13px;
+	font-weight: 630;
+}
 .replay-intro h1,
 .page-title h1 {
 	margin-top: 6px;
@@ -302,6 +311,7 @@ main {
 	gap: 5px;
 }
 input[type="date"],
+.savings-inputs input,
 select,
 textarea {
 	background: white;
@@ -311,6 +321,7 @@ textarea {
 	padding: 7px 10px;
 }
 input[type="date"],
+.savings-inputs input,
 select {
 	height: 36px;
 }
@@ -1092,6 +1103,89 @@ tbody th {
 	margin-block: 7px 13px;
 }
 
+.walkthrough-steps {
+	list-style: decimal;
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 14px 32px;
+	padding-inline-start: 24px;
+}
+.walkthrough-step::marker {
+	color: var(--blue-dark);
+	font-weight: 700;
+}
+.walkthrough-step h2 {
+	font-size: 17px;
+	margin-bottom: 8px;
+}
+.walkthrough-step p {
+	color: var(--muted);
+	margin-bottom: 13px;
+}
+.walkthrough-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 7px;
+}
+.savings-grid {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	gap: 18px;
+}
+#savings-simulation {
+	margin-top: 18px;
+}
+.savings-inputs {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 10px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	min-width: 0;
+}
+.savings-inputs legend {
+	font-size: 13px;
+	font-weight: 650;
+	margin-bottom: 8px;
+}
+.savings-inputs input[aria-invalid="true"] {
+	border-color: var(--red);
+}
+.savings-inputs input {
+	width: 100%;
+	min-width: 0;
+}
+.savings-results {
+	padding: 14px;
+	border: 1px solid var(--line);
+	border-radius: 8px;
+}
+.savings-results dl {
+	display: grid;
+	gap: 7px;
+	margin: 0 0 8px;
+}
+.savings-results dl div {
+	display: flex;
+	justify-content: space-between;
+	gap: 9px;
+	flex-wrap: wrap;
+	align-items: baseline;
+}
+.savings-results dt {
+	color: var(--muted);
+	font-size: 13px;
+}
+.savings-results dd {
+	margin: 0;
+	font-weight: 700;
+	white-space: nowrap;
+}
+:is(#forecast-contributions, #forecast-heading, #copilot, #retrospective, #policy-heading, #savings-simulation) {
+	scroll-margin-top: 85px;
+}
+
 @media (max-width: 1050px) {
 	.wrap {
 		width: min(1390px, calc(100% - 36px));
@@ -1130,6 +1224,9 @@ tbody th {
 		flex-direction: column;
 		gap: 10px;
 	}
+	.replay-intro-actions {
+		align-items: flex-start;
+	}
 	.replay-control {
 		flex-direction: column;
 		align-items: start;
@@ -1140,7 +1237,9 @@ tbody th {
 	}
 	.workspace-grid,
 	.figure-grid,
-	.method-grid {
+	.method-grid,
+	.walkthrough-steps,
+	.savings-grid {
 		grid-template-columns: minmax(0, 1fr);
 	}
 	.metric-strip {

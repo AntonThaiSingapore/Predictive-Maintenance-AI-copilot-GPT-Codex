@@ -33,23 +33,13 @@ export function manifest(): Promise<Manifest> {
 }
 
 export function replayInfo(file: Manifest): ReplayInfo {
-	// The file catalogue remains server-side. The browser receives only replay metadata.
+	// The monitoring UI only needs its date bounds and score interpretation fields.
 	return {
-		schema: file.schema,
-		dataVersion: file.dataVersion,
-		modelVersion: file.modelVersion,
-		modelFamily: file.modelFamily,
 		firstOrigin: file.firstOrigin,
 		lastOrigin: file.lastOrigin,
-		defaultOrigin: file.defaultOrigin,
-		defaultMachine: file.defaultMachine,
 		targetSeconds: file.targetSeconds,
-		horizonSeconds: file.horizonSeconds,
 		threshold: file.threshold,
 		anomalyCutoff: file.anomalyCutoff,
-		utilityGo: file.utilityGo,
-		split: file.split,
-		attribution: file.attribution,
 	};
 }
 

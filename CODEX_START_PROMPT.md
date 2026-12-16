@@ -1,10 +1,10 @@
 # Codex in VS Code — master implementation prompt
 
-Copy the instructions below into Codex in your existing Showcase 02 workspace. The documents in this package are the implementation contract.
+Copy the instructions below into Codex in the case-study workspace. The documents in this package are the implementation contract.
 
 ---
 
-Act as a senior industrial data scientist, ML engineer, full-stack engineer and Industrial AI architect. Build my professional portfolio case study **Showcase 02 — Predictive Maintenance & Industrial AI Copilot**, using the original PIADE data. I am Anton Thai, with an applied mathematics and informatics background and practical manufacturing/process engineering experience. This case study must demonstrate credible industrial ML and evidence-grounded AI, not a generic dashboard.
+Act as a senior industrial data scientist, ML engineer, full-stack engineer and Industrial AI architect. Build my professional portfolio case study **Operational Downtime Risk Forecasting & Industrial AI Copilot**, using the supplied production dataset. I am Anton Thai, with an applied mathematics and informatics background and practical manufacturing/process engineering experience. This case study must demonstrate credible industrial ML and evidence-grounded AI, not a generic dashboard.
 
 I have copied the project documentation into this workspace. The original files are `raw_data.csv`, `sequences_1h_data.csv` and `PIADE_Dataset_Technical_Specification.md`. The CSVs may be under `data/raw/` or elsewhere in the workspace. Locate them without altering them. Read `AGENTS.md`, `README.md`, every document in `docs/`, and the original specification under `source/`. The audit and time-safe specification supersede incorrect or unverified source-note assumptions.
 

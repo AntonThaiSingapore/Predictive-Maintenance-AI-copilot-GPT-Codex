@@ -1,4 +1,4 @@
-# Repository instructions for Codex — Showcase 02
+# Repository instructions for Codex · Operational downtime risk forecasting
 
 ## Mission
 Build a professional historical-replay prototype for industrial downtime-risk forecasting and an evidence-grounded Industrial AI Copilot. Follow the numbered specifications in `docs/` and the implementation gates in `CODEX_START_PROMPT.md`.

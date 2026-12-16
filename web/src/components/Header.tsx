@@ -5,10 +5,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const links = [
-	["/", "Replay"],
+	["/", "Downtime Risk"],
 	["/validation", "Validation"],
 	["/scenarios", "Scenarios"],
 	["/methodology", "Methodology"],
+	["/walkthrough", "Guided Demo"],
 ] as const;
 
 export function Header() {
@@ -26,7 +27,7 @@ export function Header() {
 					</span>
 					<span>
 						<strong>Industrial AI Copilot</strong>
-						<small>Anton Thai · Showcase 02</small>
+						<small>Anton Thai</small>
 					</span>
 				</Link>
 				<nav aria-label="Primary navigation" className="nav-links">

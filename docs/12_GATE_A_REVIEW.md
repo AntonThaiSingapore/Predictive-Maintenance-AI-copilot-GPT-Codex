@@ -50,7 +50,7 @@ python -m analytics.gate_a --output data/processed/gate-a-v1-rerun
 PIADE_GATE_A_OUTPUT=data/processed/gate-a-v1-rerun python -m unittest discover -s tests -v
 ```
 
-The repository is the existing dedicated Showcase 02 checkout. Read-only inspection found the portfolio’s Astro/Vercel conventions and Showcase 01’s local Python/DuckDB conventions. Node and npm were absent from `PATH` on the analytics host. The two raw CSVs are already tracked in the initial commit. The workspace ignore rule covers future inputs and local artifacts. The existing tracking and the unrelated sidecar deletions require review before release. [Workspace decision](DECISIONS.md#workspace-and-source-control)
+The repository is the existing dedicated case-study checkout. Read-only inspection found the portfolio’s Astro/Vercel conventions and Showcase 01’s local Python/DuckDB conventions. Node and npm were absent from `PATH` on the analytics host. The two raw CSVs are already tracked in the initial commit. The workspace ignore rule covers future inputs and local artifacts. The existing tracking and the unrelated sidecar deletions require review before release. [Workspace decision](DECISIONS.md#workspace-and-source-control)
 
 ## Approval decision
 

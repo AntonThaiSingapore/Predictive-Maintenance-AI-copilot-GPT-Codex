@@ -20,10 +20,15 @@ test("desktop replay, scoped citations, event pages and retrospective reveal", a
 	const errors: string[] = [];
 	page.on("pageerror", (error) => errors.push(error.message));
 	await page.setViewportSize({ width: 1440, height: 1040 });
-	await page.goto("/");
+	const response = await page.goto("/");
+	expect(await response?.text()).not.toMatch(/PIADE|University of Padua|CC BY|Showcase 02/i);
 	await expect(
-		page.getByRole("heading", { name: "Fleet replay" }),
+		page.getByRole("heading", { name: "Machine risk monitoring" }),
 	).toBeVisible();
+	await expect(page.getByRole("link", { name: "Downtime Risk" })).toHaveAttribute(
+		"aria-current",
+		"page",
+	);
 	await expect(
 		page.getByRole("button", { name: /s_2.*55\.5%/ }),
 	).toHaveAttribute("aria-pressed", "true");
@@ -69,6 +74,7 @@ test("switching to a gap abstains and a malformed origin shows an error", async 
 		page.getByRole("heading", { name: "Next-hour forecast" }),
 	).toBeVisible();
 	await expect(page.getByText("Abstained", { exact: true })).toBeVisible();
+	await expect(page.getByText(/machine activity and output in that hour are unknown/i)).toBeVisible();
 	await expect(page.locator(".forecast-kpis")).toHaveCount(0);
 	await page.goto("/?at=2021-09-18T12%3A15%3A00Z&machine=s_2");
 	await expect(
@@ -97,7 +103,7 @@ test("mobile layout fits viewport and exposes keyboard navigation", async ({
 	await capture(page, "gate-c-replay-mobile.png");
 });
 
-test("validation and methodology load measured assets and attribution", async ({
+test("validation and methodology load measured assets and provenance", async ({
 	page,
 }) => {
 	await page.goto("/validation");
@@ -105,6 +111,8 @@ test("validation and methodology load measured assets and attribution", async ({
 		page.getByRole("heading", { name: "Model validation" }),
 	).toBeVisible();
 	await expect(page.getByText("29.09 · above budget")).toBeVisible();
+	await expect(page.getByRole("heading", { name: "Machine-specific cutoff experiment" })).toBeVisible();
+	await expect(page.getByText("29.09 → 6.58")).toBeVisible();
 	const images = page.locator(".metric-figure img");
 	await expect(images).toHaveCount(7);
 	const widths = await images.evaluateAll(async (items) =>
@@ -121,12 +129,38 @@ test("validation and methodology load measured assets and attribution", async ({
 	await capture(page, "gate-c-validation.png");
 	await page.getByRole("link", { name: "Methodology", exact: true }).click();
 	await expect(
-		page.getByRole("heading", { name: "How the replay works" }),
+		page.getByRole("heading", { name: "Operational downtime risk forecasting & Industrial AI Copilot" }),
 	).toBeVisible();
-	await expect(page.getByRole("link", { name: /CC BY 4.0/ })).toHaveAttribute(
+	await expect(page.getByRole("link", { name: /Dataset provenance/ })).toHaveAttribute(
 		"href",
-		"https://creativecommons.org/licenses/by/4.0/",
+		"https://researchdata.cab.unipd.it/1459/",
 	);
+	await expect(page.getByText("Feasibility of longer forecasts")).toBeVisible();
+});
+
+test("guided examples deep-link to evidence and the savings simulation recomputes", async ({ page }) => {
+	await page.goto("/");
+	await page.getByRole("link", { name: "Start the guided demo" }).click();
+	await expect(page.getByRole("heading", { name: "Guided demo" })).toBeVisible();
+	await capture(page, "downtime-guided-demo.png");
+	await page.getByRole("link", { name: "Open the Copilot example" }).click();
+	await expect(page).toHaveURL(/#copilot$/);
+	await expect(page.getByRole("button", { name: "What drives the forecast?" })).toBeVisible();
+	await page.getByRole("link", { name: "Guided Demo", exact: true }).click();
+	await page.getByRole("link", { name: "Open the savings simulation" }).click();
+	const simulation = page.getByRole("region", { name: "Downtime savings simulation" });
+	await expect(simulation).toContainText("4 hours");
+	await expect(simulation).toContainText("$1,250");
+	await capture(page, "downtime-savings-simulation.png");
+	const addressable = simulation.getByLabel("Downtime suitable for intervention (%)");
+	await addressable.fill("0");
+	await expect(simulation).toContainText("0 hours");
+	await expect(simulation).toContainText("-$750");
+	await addressable.fill("101");
+	await expect(addressable).toHaveAttribute("aria-invalid", "true");
+	await expect(simulation.getByText("Illustrative net monthly value")).toHaveCount(0);
+	await page.setViewportSize({ width: 390, height: 844 });
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 
 test("synthetic cases stay in their own interface and evidence namespace", async ({

@@ -4,7 +4,7 @@ This guide maps the handwritten files to the work they perform. Start with the e
 
 ```text
 source/                         Original supplied documentation
-data/raw/                       Original PIADE CSV inputs
+data/raw/                       Original production CSV inputs
 analytics/                       Python entry points, DuckDB SQL and training
   sql/                           Raw intervals to clock hours and origins
   ml/                            Model protocol, fit, evaluation and explanations
@@ -27,6 +27,7 @@ docs/                           Specifications, decision records and learner gui
 | [analytics/contract.py](../analytics/contract.py) | Defines machine IDs, 100 ns ticks, coverage and eligibility thresholds, label version, and dates. `connect` configures DuckDB in UTC and creates the SQL macros. `run_sql` runs the named transformation. |
 | [analytics/ingest.py](../analytics/ingest.py) | `file_hash` and `verify_sources` check input identity. `published_schema` discovers the 130 alarm columns. `ingest` loads typed CSVs and verifies dimensions and machines. |
 | [analytics/gate_a.py](../analytics/gate_a.py) | `run` is the verified ingestion and feature-build entry point. It stages the database, calls SQL and QA, writes Parquet and reports, and releases a checksummed bundle. |
+| [analytics/studies/downtime_review.py](../analytics/studies/downtime_review.py) | `gap_output` audits counter evidence around gaps. `major_stop_support` counts observable longer-horizon outcomes. `threshold_policy` selects machine cutoffs on validation and compares frozen scores on the historical test. |
 | [analytics/sql/01_intervals.sql](../analytics/sql/01_intervals.sql) | Transforms numeric endpoints into exact ticks. Builds raw quality flags, previous interval context, transition and alarm start markers, and downtime episode keys. |
 | [analytics/sql/02_hours.sql](../analytics/sql/02_hours.sql) | Intersects intervals with clock hours, counts union coverage, marks conflicts, and produces hour, alarm and transition tables. An empty bucket remains explicitly unobserved. |
 | [analytics/sql/03_origins.sql](../analytics/sql/03_origins.sql) | Builds past-only lags and rolling windows. Joins the exact following hour in a separate label table and measures closure-only eligibility as a sensitivity check. |
@@ -60,6 +61,9 @@ docs/                           Specifications, decision records and learner gui
 | [web/src/components/MachinePanel.tsx](../web/src/components/MachinePanel.tsx) | `StateHistory`, `ForecastPanel` and `AlarmPanel` render measured evidence. `EvidencePanels` loads paginated events and requests a separate outcome on user action. |
 | [web/src/components/CopilotPanel.tsx](../web/src/components/CopilotPanel.tsx) | `CopilotPanel` sends one question plus its current scope. `Answer` renders the briefing and expandable citations with ordinary React text. |
 | [web/src/components/ScenarioBrowser.tsx](../web/src/components/ScenarioBrowser.tsx) | `ScenarioBrowser` switches among fictional examples and mounts a scenario-scoped briefing. |
+| [web/src/app/walkthrough/page.tsx](../web/src/app/walkthrough/page.tsx) | The guided demo links readers to a specific historical alert, SHAP evidence, Copilot, retrospective outcome, abstention and validation. |
+| [web/src/components/SavingsSimulation.tsx](../web/src/components/SavingsSimulation.tsx) | `SavingsSimulation` validates scenario assumptions and calculates hypothetical recovered time, gross value and net value. |
+| [web/src/components/MachinePolicyStudy.tsx](../web/src/components/MachinePolicyStudy.tsx) and [downtime-review.json](../web/src/lib/downtime-review.json) | The component displays the exploratory cutoff comparison. The generated JSON also contains the major-stop and output audit aggregates consumed by Methodology. |
 | [web/src/lib/contracts.ts](../web/src/lib/contracts.ts) | Shared types for forecasts, snapshots, timelines, citations, outcomes and allowed IDs. |
 | [web/src/lib/format.ts](../web/src/lib/format.ts) | Formats UTC dates, durations, percentages, units and names for presentation. |
 | [web/src/lib/scenarios.ts](../web/src/lib/scenarios.ts) | Defines the five fictional timelines and `getScenario` lookup used by the separate simulation path. |
@@ -73,11 +77,12 @@ docs/                           Specifications, decision records and learner gui
 | [web/src/server/timeline.ts](../web/src/server/timeline.ts) | `clipFragments` merges daily pieces by interval ID, clips both ends, and hides the terminal end at the cutoff. `timeline` bounds dates, scope and pages. |
 | [web/src/server/retrospective.ts](../web/src/server/retrospective.ts) | `retrospective` reads only the dedicated outcome store after explicit retrospective mode and origin validation. |
 | [web/src/server/tools.ts](../web/src/server/tools.ts) | `readOnlyTools` binds summary, risk, explanation, alarms, event and model-card calls to a server-issued scope and five-call budget. Each result includes citeable provenance. |
-| [web/src/server/copilot.ts](../web/src/server/copilot.ts) | `answerCopilot` routes historical or synthetic intent. `validateEvidence` checks all references and their scope. `optionalPlan` accepts a verified ordering from an injected test provider and falls back on failure. |
+| [web/src/server/copilot.ts](../web/src/server/copilot.ts) | `answerCopilot` routes historical or synthetic intent. `validateEvidence` checks all references and their scope. The optional planner selects an allowed view or sorts verified references. |
+| [web/src/server/openrouter.ts](../web/src/server/openrouter.ts) | `openRouterOptions` supplies the opt-in free provider, bounded request and response formats, zero-price routing and local rate limits. |
 | [web/src/server/http.ts](../web/src/server/http.ts) | `boundedJson` limits request bytes. `respond` returns bounded, safe error messages. `RateGate` bounds the process-local request rate. |
 | [web/src/app/api/replay/route.ts](../web/src/app/api/replay/route.ts) | `GET` reads a snapshot for exact `at` and `machine` query parameters. |
 | [web/src/app/api/timeline/route.ts](../web/src/app/api/timeline/route.ts) | `GET` validates time windows and pagination before serving past event rows. |
-| [web/src/app/api/copilot/route.ts](../web/src/app/api/copilot/route.ts) | `POST` validates mode, origin, question, request origin and rate, then calls the deterministic briefing port. |
+| [web/src/app/api/copilot/route.ts](../web/src/app/api/copilot/route.ts) | `POST` validates mode, origin, question, request origin and rate, then calls the briefing with the optional local provider configuration. |
 | [web/src/app/api/retrospective/route.ts](../web/src/app/api/retrospective/route.ts) | `GET` explicitly requires retrospective mode before using the outcome reader. |
 | [web/src/app/api/figure/[name]/route.ts](../web/src/app/api/figure/%5Bname%5D/route.ts) | `GET` serves a fixed list of checksummed report PNGs. |
 
@@ -94,6 +99,7 @@ docs/                           Specifications, decision records and learner gui
 | [tests/test_clock_pipeline.py](../tests/test_clock_pipeline.py) and [tests/test_gate_a_bundle.py](../tests/test_gate_a_bundle.py) | Exact UTC interval, leakage, cohort and source checks for Gate A. |
 | [tests/gate_b/test_protocol.py](../tests/gate_b/test_protocol.py) and [tests/gate_b/test_run.py](../tests/gate_b/test_run.py) | Fold, model, threshold, held-out artifact and reproducibility checks for Gate B. |
 | [tests/gate_c/test_export.py](../tests/gate_c/test_export.py) | Verifies exported shard hashes, all model rows, feature timing, partition formats and Gate B outcome parity. |
+| [tests/studies/test_downtime_review.py](../tests/studies/test_downtime_review.py) | Tests strict 60-minute duration, unknown onset, incomplete future coverage and exclusion of ongoing stops at the origin. |
 | [web/tests/replay.test.ts](../web/tests/replay.test.ts) | Exact origin, missing data, temporal invariance, bounded scope and outcome separation. |
 | [web/tests/copilot.test.ts](../web/tests/copilot.test.ts) | Fixed question suite, evidence validation, mock provider behavior and rate bounds. |
 | [web/tests/browser/replay.spec.ts](../web/tests/browser/replay.spec.ts) | Production-browser replay, mode isolation, citations, keyboard use, mobile width and screenshots. |

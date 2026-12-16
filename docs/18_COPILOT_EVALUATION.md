@@ -1,5 +1,7 @@
 # Copilot question evaluation
 
+The fixed questions below cover the original evidence briefing. The local revision adds tests for free OpenRouter routing, provider payload minimization and fallback. [Provider revision](19_DOWNTIME_REVIEW.md#copilot-and-demonstration)
+
 The fixed-question suite uses the exported holdout. Its default context is `s_2` at 18 September 2021, 12:00 UTC. Missing-data questions use `s_2` at 1 September 2021, 01:00 UTC. The simulation uses the fictional missing-observations scenario. Each case checks its expected reply, context, evidence ID validity, absence of retrospective target fields and a five-tool budget. [Question source](../web/tests/copilot.test.ts)
 
 | Question or tested intent | Expected evidence behavior | Result |

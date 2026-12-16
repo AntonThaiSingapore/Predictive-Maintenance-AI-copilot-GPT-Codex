@@ -89,7 +89,7 @@ export function ScenarioBrowser() {
 					</div>
 					<p className="small-note">
 						{scenario.assumption} These scenarios are for walkthroughs. Training
-						and evaluation use historical PIADE records.
+						and evaluation use historical production records.
 					</p>
 				</section>
 				<aside>

@@ -20,7 +20,7 @@ export async function respond(
 }
 
 export async function boundedJson(
-	request: Request,
+	request: Request | Response,
 	maxBytes = 4096,
 ): Promise<unknown> {
 	if (!request.headers.get("content-type")?.includes("application/json"))

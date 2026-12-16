@@ -2,6 +2,7 @@ import { z } from "zod";
 import { MACHINES } from "@/lib/contracts";
 import { answerCopilot } from "@/server/copilot";
 import { boundedJson, RateGate, respond } from "@/server/http";
+import { openRouterOptions } from "@/server/openrouter";
 import { RequestError } from "@/server/replay";
 
 export const dynamic = "force-dynamic";
@@ -42,7 +43,7 @@ export async function POST(request: Request) {
 				request.headers.get("sec-fetch-site") === "cross-site")
 		)
 			throw new RequestError("Use the replay page to submit questions.", 403);
-		// The free process-local cap is advisory. No live provider is wired here.
+		// Cap replay requests separately from the optional provider budget.
 		const address =
 			request.headers.get("x-vercel-forwarded-for")?.slice(0, 100) ?? "local";
 		if (!gate.allow(address))
@@ -55,6 +56,11 @@ export async function POST(request: Request) {
 			throw new RequestError(
 				"Choose an allowed replay selection and a short question.",
 			);
-		return answerCopilot(input.data.selection, input.data.question);
+		const loopback = scheme === "http:" && /^(localhost|127\.0\.0\.1|\[::1\])(?::\d{1,5})?$/.test(host);
+		return answerCopilot(
+			input.data.selection,
+			input.data.question,
+			loopback ? openRouterOptions() : undefined,
+		);
 	});
 }

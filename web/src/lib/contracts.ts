@@ -31,21 +31,11 @@ export type Attribution = {
 };
 
 export interface ReplayInfo {
-	schema: "piade-replay-1";
-	dataVersion: string;
-	modelVersion: string;
-	modelFamily: string;
 	firstOrigin: string;
 	lastOrigin: string;
-	defaultOrigin: string;
-	defaultMachine: Machine;
 	targetSeconds: number;
-	horizonSeconds: number;
 	threshold: number | null;
 	anomalyCutoff: number;
-	utilityGo: boolean;
-	split: "test";
-	attribution: Attribution;
 }
 
 export type Metric = {
@@ -66,6 +56,16 @@ export type Metric = {
 };
 
 export interface Manifest extends ReplayInfo {
+	schema: "piade-replay-1";
+	dataVersion: string;
+	modelVersion: string;
+	modelFamily: string;
+	defaultOrigin: string;
+	defaultMachine: Machine;
+	horizonSeconds: number;
+	utilityGo: boolean;
+	split: "test";
+	attribution: Attribution;
 	tickEpoch: string;
 	originCount: number;
 	predictionCount: number;

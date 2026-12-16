@@ -34,6 +34,7 @@ const config: NextConfig = {
 		"/validation": [snapshots, events, outcomes, figures],
 		"/methodology": [snapshots, events, outcomes, figures, validation],
 		"/scenarios": ["./replay-data/**/*"],
+		"/walkthrough": ["./replay-data/**/*"],
 		"/_not-found": ["./replay-data/**/*"],
 		"/_global-error": ["./replay-data/**/*"],
 	},

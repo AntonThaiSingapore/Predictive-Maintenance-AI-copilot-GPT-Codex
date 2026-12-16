@@ -4,7 +4,7 @@ The question is practical. Given what we know about a packaging machine at time 
 
 ```mermaid
 flowchart LR
-    Raw[PIADE raw intervals] --> A[DuckDB UTC reconstruction]
+    Raw[Raw production intervals] --> A[DuckDB UTC reconstruction]
     Published[Published hourly CSV] --> Audit[Reconciliation and EDA]
     A --> Audit
     A --> Features[Past-only features at T]
@@ -15,7 +15,7 @@ flowchart LR
     Labels --> Retro[Retrospective outcome store]
     Replay --> UI[Fleet, machine and forecast views]
     Replay --> Tools[Scoped evidence tools]
-    Tools --> Chat[Deterministic Copilot briefing]
+    Tools --> Chat[Cited Copilot briefing]
     Retro --> Reveal[Explicit outcome reveal]
 ```
 
@@ -69,3 +69,7 @@ Open the localhost address printed by Next.js. Change to `s_2` at 1 September 20
 Run `npm run test` to verify the fixed Copilot questions and the event-cutoff fixture. Run `npm run build` before the browser suite to exercise production behavior. The Python export suite compares all 7,426 served probabilities with Gate B and checks that the outcome store holds 7,199 known targets. [Web tests](../web/tests/) · [Export test](../tests/gate_c/test_export.py)
 
 The sealed analytics are easiest to learn through their existing reports and the source functions in the file guide. The inline comments explain the integration boundaries where mistakes are most consequential, including the evidence clock, model artifact integrity and the distinction between historical forecasts and revealed outcomes.
+
+## 6. Try the guided demonstration
+
+Open **Guided Demo** from the app. The steps link directly to the same historical forecast, its SHAP contributions, the Copilot, the retrospective outcome and an origin with an unobserved previous hour. The final step connects the machine-level alert trade-off to a savings simulation with editable assumptions. [Demonstration and follow-up analyses](19_DOWNTIME_REVIEW.md)

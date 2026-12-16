@@ -1,5 +1,6 @@
 import { FlaskConical } from "lucide-react";
 import type { Metadata } from "next";
+import { SavingsSimulation } from "@/components/SavingsSimulation";
 import { ScenarioBrowser } from "@/components/ScenarioBrowser";
 
 export const metadata: Metadata = { title: "Synthetic scenarios" };
@@ -18,6 +19,7 @@ export default function ScenariosPage() {
 				</p>
 			</div>
 			<ScenarioBrowser />
+			<SavingsSimulation />
 		</div>
 	);
 }

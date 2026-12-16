@@ -76,6 +76,7 @@ export function CopilotPanel({ selection }: { selection: CopilotSelection }) {
 	const [busy, setBusy] = useState(false);
 	const isSynthetic = selection.mode === "synthetic";
 	const prompts = isSynthetic ? syntheticPrompts : historicalPrompts;
+	const engine = turns.at(-1)?.brief.engine;
 
 	async function ask(text: string) {
 		const clean = text.trim();
@@ -119,7 +120,7 @@ export function CopilotPanel({ selection }: { selection: CopilotSelection }) {
 	}
 
 	return (
-		<section className="card copilot-panel" aria-label="Industrial AI Copilot">
+		<section className="card copilot-panel" id="copilot" aria-label="Industrial AI Copilot">
 			<div className="copilot-head">
 				<span className="copilot-icon">
 					<MessageSquare size={20} aria-hidden="true" />
@@ -135,8 +136,12 @@ export function CopilotPanel({ selection }: { selection: CopilotSelection }) {
 			</div>
 			<div className="copilot-body">
 				<div className="engine-label">
-					<ShieldCheck size={15} aria-hidden="true" /> AI unavailable — evidence
-					summary
+					<ShieldCheck size={15} aria-hidden="true" />{" "}
+					{engine === "validated-provider-plan"
+						? "OpenRouter-assisted evidence"
+						: engine === "deterministic"
+							? "Deterministic evidence summary"
+							: "Read-only evidence tools"}
 				</div>
 				<p className="copilot-intro">
 					{isSynthetic

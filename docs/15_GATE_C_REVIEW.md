@@ -2,6 +2,8 @@
 
 **Status** · Local production build and replay acceptance verified. Gate D release preparation awaits approval.
 
+This review records the original Gate C build. The local follow-up adds new case-study wording, a guided demo, a savings simulation, an exploratory alert-policy comparison and an optional free Copilot adapter. [Follow-up review](19_DOWNTIME_REVIEW.md)
+
 ## What is available
 
 The Next.js application has four routes for historical replay, model validation, synthetic scenarios and methodology. The replay ranks the five machines at one UTC origin. A selected machine shows past state coverage, coded alarm counts and durations, paginated raw events, probability, frozen alert status, local contributions and a separate unusualness score. The scope is historical test data. The validation page exposes machine-level alert workload alongside the fleet pass.

@@ -2,9 +2,9 @@
 
 ## Workspace and source control
 
-**Gate A decision** · Place the analytics package, test suite and Python lock in the existing dedicated Showcase 02 checkout. `main` began clean at `bf3a534` with a configured Showcase 02 remote. The sibling portfolio uses Astro and a Vercel static deployment. Showcase 01 uses a local Python/DuckDB analytics pipeline and a static export. The owner still decides repository visibility, release routing and any portfolio integration.
+**Gate A decision** · Place the analytics package, test suite and Python lock in the existing dedicated case-study checkout. `main` began clean at `bf3a534` with a configured remote. The sibling portfolio uses Astro and a Vercel static deployment. Showcase 01 uses a local Python/DuckDB analytics pipeline and a static export. The owner still decides repository visibility, release routing and any portfolio integration.
 
-**Alternative** · Put a web application into the portfolio checkout. A standalone analytics package supports local work without mixing the Showcase 02 artifacts with that site's deployment. Use `web/` only after Gate C is approved.
+**Alternative** · Put a web application into the portfolio checkout. A standalone analytics package supports local work without mixing case-study artifacts with that site's deployment. Use `web/` only after Gate C is approved.
 
 **History** · Both CSVs and their Windows `Zone.Identifier` sidecars are already in the initial commit. Gate A adds ignore rules for future untracked inputs and local generated files. The existing commit and index retain the raw entries. The sidecar deletions appeared in the working tree independently of the pipeline. Both supplied CSV hashes and the source note hash still match the audit. Before any release, the owner must decide how to remove raw files from future tracked snapshots and handle already-shared history, if applicable.
 
@@ -41,5 +41,9 @@
 **Gate C decision** · Keep the Next.js app under `web/`. Store versioned gzip JSON shards by machine and UTC day. Export the full held-out origin grid, bounded past evidence, and a separate retrospective outcome store. Request-time work verifies files, joins nearby days and clips timelines. Python handles reconstruction, fitting and artifact generation offline. Bundled local fonts and figures keep the replay independent of external browser assets.
 
 **Alternative** · A database or a full raw telemetry payload could support more flexible exploratory queries. Daily files and a small private cache suit the bounded replay and keep the tool surface small. A Vercel preview still needs the release checks in Gate D.
+
+## Case-study revision
+
+Use generic production-dataset wording in the case study and keep a dedicated provenance link for shared source evidence. Describe the model as short-horizon operational downtime risk forecasting. Display longer-horizon label support and machine-specific cutoff results as follow-up evidence. A local-only free provider can plan a view or order references within the same scoped Copilot. Continue using the frozen historical alert policy given the candidate's lower fleet recall. [Revision measurements and rationale](19_DOWNTIME_REVIEW.md)
 
 **Copilot decision** · Use a deterministic briefing behind the same bounded evidence calls. The optional provider port can order established references and is exercised with test stubs. Approved provider credentials and a durable paid-use budget would be separate release work. The code comments describe the serving boundary, and the teaching material covers the earlier frozen stages. [File guide](16_FILE_GUIDE.md) · [Learner walkthrough](17_LEARNER_GUIDE.md)

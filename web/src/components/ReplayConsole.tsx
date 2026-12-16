@@ -86,20 +86,24 @@ export function ReplayConsole({
 			<section className="replay-intro" aria-labelledby="replay-title">
 				<div>
 					<div className="section-meta">
-						<span className="archive-dot" /> PIADE holdout · Sep 2021–Jan 2022
+						<span className="archive-dot" /> Historical holdout · Sep 2021–Jan
+						2022
 					</div>
-					<h1 id="replay-title">Fleet replay</h1>
+					<h1 id="replay-title">Machine risk monitoring</h1>
 					<p>
 						Explore the risk of at least {info.targetSeconds / 60} minutes of
 						unplanned downtime in the next clock hour. Every forecast uses the
 						evidence available at its replay origin.
 					</p>
 				</div>
-				<div className="origin-stamp">
-					<Clock3 size={18} aria-hidden="true" />
-					<div>
-						<span>Viewing origin</span>
-						<time dateTime={data.at}>{shortUtc(data.at)}</time>
+				<div className="replay-intro-actions">
+					<Link href="/walkthrough">Start the guided demo ↗</Link>
+					<div className="origin-stamp">
+						<Clock3 size={18} aria-hidden="true" />
+						<div>
+							<span>Viewing origin</span>
+							<time dateTime={data.at}>{shortUtc(data.at)}</time>
+						</div>
 					</div>
 				</div>
 			</section>

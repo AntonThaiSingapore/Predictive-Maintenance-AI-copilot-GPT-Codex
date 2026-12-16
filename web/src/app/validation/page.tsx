@@ -2,6 +2,7 @@ import { ChartNoAxesCombined, CircleCheck, TriangleAlert } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import type { Figure } from "@/lib/contracts";
+import { MachinePolicyStudy } from "@/components/MachinePolicyStudy";
 import { count, MODEL_NAMES, pct } from "@/lib/format";
 import { manifest, readValidation } from "@/server/store";
 
@@ -221,6 +222,7 @@ export default async function ValidationPage() {
 					</p>
 				)}
 			</section>
+			<MachinePolicyStudy />
 			<section className="figure-grid" aria-label="Measured validation figures">
 				{figures.map((figure) => (
 					<figure className="card panel metric-figure" key={figure.key}>

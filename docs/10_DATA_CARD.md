@@ -1,4 +1,4 @@
-# PIADE data card
+# Production data card
 
 - **Owner** · Anton Thai
 - **Pipeline** · `gate-a-v1`
@@ -6,7 +6,7 @@
 
 ## Source and lineage
 
-PIADE covers five anonymized packaging machines, `s_1` through `s_5`. The supplied event log runs from the first interval starting 1 January 2020 to the last interval ending 2 January 2022, with machine-specific spans and gaps. The supplied notes describe gable-top form-fill-seal equipment. Exact machine series, products, OEM alarm semantics and production practices require independent verification. [PIADE version 1.0.0](https://zenodo.org/records/7071747) · [Original supplied notes](../source/PIADE_Dataset_Technical_Specification.md)
+The production dataset covers five anonymized packaging machines, `s_1` through `s_5`. The supplied event log runs from the first interval starting 1 January 2020 to the last interval ending 2 January 2022, with machine-specific spans and gaps. The supplied notes describe gable-top form-fill-seal equipment. Exact machine series, products, OEM alarm semantics and production practices require independent verification. [Dataset provenance](#attribution) · [Original supplied notes](../source/PIADE_Dataset_Technical_Specification.md)
 
 | Local input | Bytes | Data rows × columns | Role |
 | --- | ---: | ---: | --- |
@@ -22,6 +22,7 @@ All three SHA-256 hashes match the attached audit. The local build records resol
 - There are 1,719 adjacent-row gaps over one second and 1,716 gaps over one second in union coverage. Prior long intervals cover three apparent adjacent discontinuities. The longest union gap is 342.55 days. Running maximum ends find 30 later overlapping rows. Three clock hours contain actual conflict and have state totals withheld.
 - The 76,779-hour grid contains 45,625 hours touched by data. There are 42,244 coverage-qualified hours, 3,378 partial hours, three overlap hours and 31,154 unobserved hours. The gap grid preserves absence of evidence explicitly.
 - `pi` decreases 85 times and `po` decreases 82 times in machine order. The meanings and timing of counter updates need validation before usage in derived features. `speed` is profiled as an archive observation. The forecast feature contract excludes all three fields.
+- All 31,154 unobserved hours lack both a raw `po` snapshot within the hour and a matching hourly extract row. A change between bracketing snapshots cannot be allocated to an individual hour. [Gap output audit](19_DOWNTIME_REVIEW.md#production-output-during-gaps)
 - The published fraction calculation matches raw duration attributed to interval start hours at all 23,376 published keys. Every published row has positive downtime share. Of 23,371 within-machine adjacent pairs, 5,703 skip at least one clock hour. There are 1,473,246 missing alarm cells out of 3,038,880. Fully missing machine-code pairs remain unknown.
 
 The original notes' column count of 163, assumption of contiguous records and characterization of the hourly file as purely active-production hours are superseded by the measured schema and event chronology. There are 388 published hours with zero production share. Only opaque coded alarm observations and transitions are used. [Quality and reconciliation report](../data/processed/gate-a-v1/QA.md)

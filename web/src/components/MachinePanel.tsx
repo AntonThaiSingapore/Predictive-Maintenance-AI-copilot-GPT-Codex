@@ -62,6 +62,12 @@ function StateHistory({ data }: { data: ReplaySnapshot }) {
 					<strong>{previous.stopEntries ?? "—"}</strong>
 				</div>
 			</div>
+			{previous.quality === "unobserved" && (
+				<p className="small-note">
+					The previous hour has no machine-state observations. Machine
+					activity and output in that hour are unknown.
+				</p>
+			)}
 			<div
 				className="state-chart"
 				role="img"
@@ -240,7 +246,7 @@ function ForecastPanel({
 			</p>
 			<div className="contributions">
 				<div className="section-heading">
-					<h3>What moved the score</h3>
+					<h3 id="forecast-contributions">What moved the score</h3>
 					<span>Linear SHAP · raw log-odds</span>
 				</div>
 				{forecast.explanation.features.map((feature) => {

@@ -12,14 +12,20 @@ import { type ReplayContext, replayContext, RequestError } from "./replay";
 import { MAX_TOOLS, readOnlyTools } from "./tools";
 
 type Section = Brief["sections"][number];
+export const QUESTION_VIEWS = ["summary", "risk", "alarm", "timeline", "method"] as const;
+type QuestionView = (typeof QUESTION_VIEWS)[number];
 type PlanProvider = (
 	request: {
 		intent: string;
-		evidence: ReadonlyArray<{ id: string; title: string }>;
+		evidence: ReadonlyArray<Pick<Evidence, "id" | "title" | "kind">>;
 	},
 	signal: AbortSignal,
 ) => Promise<unknown>;
-type Options = { provider?: PlanProvider; providerTimeoutMs?: number };
+export type CopilotOptions = {
+	provider?: PlanProvider;
+	classifyQuestion?: (question: string, signal: AbortSignal) => Promise<unknown>;
+	providerTimeoutMs?: number;
+};
 
 const limitation = (text: string): Section => ({
 	label: "Limitations",
@@ -111,60 +117,61 @@ export function validateEvidence(brief: Brief, context?: ReplayContext) {
 	);
 }
 
-// The optional provider port can order verified references. The server writes
-// every factual claim and all human checks. No untrusted provider prose renders.
-async function optionalPlan(answer: Brief, intent: string, options: Options) {
-	if (
-		!options.provider ||
-		answer.status !== "answered" ||
-		!answer.evidence.length
-	)
-		return answer;
+async function withProviderDeadline(
+	request: (signal: AbortSignal) => Promise<unknown>,
+	timeoutMs = 800,
+) {
 	const controller = new AbortController();
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	try {
-		const timeout = new Promise<never>((_, reject) => {
+		const timeout = new Promise<undefined>((resolve) => {
 			timer = setTimeout(() => {
 				controller.abort();
-				reject(new Error("Provider timeout"));
-			}, options.providerTimeoutMs ?? 800);
+				resolve(undefined);
+			}, timeoutMs);
 		});
-		const response = await Promise.race([
-			options.provider(
-				{
-					intent,
-					evidence: answer.evidence.map(({ id, title }) => ({ id, title })),
-				},
-				controller.signal,
-			),
-			timeout,
-		]);
-		if (
-			typeof response !== "object" ||
-			response === null ||
-			Object.keys(response).join() !== "evidenceOrder"
-		)
-			return answer;
-		const order = (response as { evidenceOrder: unknown }).evidenceOrder;
-		if (
-			!Array.isArray(order) ||
-			order.length !== answer.evidence.length ||
-			new Set(order).size !== order.length
-		)
-			return answer;
-		const index = new Map(answer.evidence.map((ref) => [ref.id, ref]));
-		if (!order.every((id) => typeof id === "string" && index.has(id)))
-			return answer;
-		return {
-			...answer,
-			engine: "validated-provider-plan" as const,
-			evidence: order.map((id) => index.get(id) as Evidence),
-		};
+		return await Promise.race([request(controller.signal), timeout]);
 	} catch {
-		return answer;
+		return undefined;
 	} finally {
 		if (timer) clearTimeout(timer);
 	}
+}
+
+// The provider can select a view or order verified references. Claim text, time,
+// machines, and tool arguments always come from the server-controlled path.
+async function optionalPlan(answer: Brief, intent: string, options: CopilotOptions) {
+	const provider = options.provider;
+	if (!provider || answer.status !== "answered" || !answer.evidence.length)
+		return answer;
+	const response = await withProviderDeadline(
+		(signal) => provider({
+			intent,
+			evidence: answer.evidence.map(({ id, title, kind }) => ({ id, title, kind })),
+		}, signal),
+		options.providerTimeoutMs,
+	);
+	if (typeof response !== "object" || response === null ||
+		Object.keys(response).join() !== "evidenceOrder") return answer;
+	const order = (response as { evidenceOrder: unknown }).evidenceOrder;
+	if (!Array.isArray(order) || order.length !== answer.evidence.length ||
+		new Set(order).size !== order.length) return answer;
+	const index = new Map(answer.evidence.map((ref) => [ref.id, ref]));
+	if (!order.every((id) => typeof id === "string" && index.has(id))) return answer;
+	return {
+		...answer,
+		engine: "validated-provider-plan" as const,
+		evidence: order.map((id) => index.get(id) as Evidence),
+	};
+}
+
+function questionView(question: string, hasCode: boolean): QuestionView | null {
+	if (hasCode || /\b(?:alarm|alarms|code meaning|OEM)\b/i.test(question)) return "alarm";
+	if (/\b(?:model card|calibration|trained|training|validation|threshold policy|average precision)\b/i.test(question)) return "method";
+	if (/\b(?:timeline|raw events?|event log|show intervals|list events)\b/i.test(question)) return "timeline";
+	if (/\b(?:why|explain|forecast|risk|flagged|probability|alert|predict|check|inspect)\b/i.test(question)) return "risk";
+	if (/\b(?:summari[sz]e|coverage|previous hour|past \d+ hours?)\b/i.test(question)) return "summary";
+	return null;
 }
 
 function syntheticBrief(scenario: Scenario, question: string): Brief {
@@ -229,7 +236,8 @@ function syntheticBrief(scenario: Scenario, question: string): Brief {
 async function historicalBrief(
 	context: ReplayContext,
 	question: string,
-): Promise<{ brief: Brief; intent: string }> {
+	options: CopilotOptions,
+): Promise<{ brief: Brief; intent: string; attemptedClassification?: boolean }> {
 	const tools = readOnlyTools(context);
 	const textContext = `${context.allowed.length === 1 ? context.machine : "Fleet"} · ${shortUtc(context.at)}`;
 	const limited = (text: string) => ({
@@ -289,13 +297,22 @@ async function historicalBrief(
 			"Choose a lookback from 1 to 24 hours before the replay origin.",
 		);
 	const code = question.match(/\ba[_ -]?(\d{3})\b/i);
+	const knownView = wantsFleet ? "fleet" : questionView(question, Boolean(code));
+	const classifier = options.classifyQuestion;
+	const attemptedClassification = !knownView && Boolean(classifier);
+	const proposed = !knownView && classifier
+		? await withProviderDeadline(
+			(signal) => classifier(question, signal),
+			options.providerTimeoutMs,
+		)
+		: undefined;
+	const plannedView = QUESTION_VIEWS.find((view) => view === proposed);
+	const intent = knownView ?? plannedView ?? "summary";
 	const sections: Section[] = [];
 	const evidence: Evidence[] = [];
-	let intent = "summary";
 	let status: Brief["status"] = "answered";
 
-	if (wantsFleet) {
-		intent = "fleet";
+	if (intent === "fleet") {
 		const machines =
 			explicit.length > 1 ? (explicit as Machine[]) : [...MACHINES];
 		const compared = await Promise.all(
@@ -321,8 +338,7 @@ async function historicalBrief(
 				),
 			);
 		if (!scored.length) status = "limited";
-	} else if (code || /\b(?:alarm|alarms|code meaning|OEM)\b/i.test(question)) {
-		intent = "alarm";
+	} else if (intent === "alarm") {
 		const alarm = await tools.getAlarmHistory(
 			machine,
 			lookback,
@@ -343,21 +359,11 @@ async function historicalBrief(
 				"The dataset contains anonymized codes. It supplies no OEM component mapping.",
 			),
 		);
-	} else if (
-		/\b(?:model card|calibration|trained|training|validation|threshold policy|average precision)\b/i.test(
-			question,
-		)
-	) {
-		intent = "method";
+	} else if (intent === "method") {
 		const model = await tools.getModelCard(context.version.modelVersion);
 		evidence.push(model);
 		sections.push(section("Model inference", [claim(model)]));
-	} else if (
-		/\b(?:timeline|raw events?|event log|show intervals|list events)\b/i.test(
-			question,
-		)
-	) {
-		intent = "timeline";
+	} else if (intent === "timeline") {
 		const result = await tools.getEventTimeline(machine, lookback);
 		evidence.push(...result.refs);
 		if (result.refs.length)
@@ -373,12 +379,7 @@ async function historicalBrief(
 				limitation("The selected window has no recorded event intersections."),
 			);
 		}
-	} else if (
-		/\b(?:why|explain|forecast|risk|flagged|probability|alert|predict|check|inspect)\b/i.test(
-			question,
-		)
-	) {
-		intent = "risk";
+	} else if (intent === "risk") {
 		const [risk, history] = await Promise.all([
 			tools.getRiskPrediction(machine),
 			tools.getMachineSummary(machine, lookback),
@@ -443,10 +444,11 @@ async function historicalBrief(
 	}
 	return {
 		intent,
+		attemptedClassification,
 		brief: {
 			mode: "historical",
 			status,
-			engine: "deterministic",
+			engine: plannedView && status === "answered" ? "validated-provider-plan" : "deterministic",
 			context: textContext,
 			sections,
 			evidence,
@@ -458,7 +460,7 @@ async function historicalBrief(
 export async function answerCopilot(
 	selection: CopilotSelection,
 	question: string,
-	options: Options = {},
+	options: CopilotOptions = {},
 ): Promise<Brief> {
 	if (question.trim().length < 2 || question.length > 700)
 		throw new RequestError("Ask a question between 2 and 700 characters.");
@@ -476,12 +478,16 @@ export async function answerCopilot(
 		selection.machine,
 		selection.scope,
 	);
-	const { brief, intent } = await historicalBrief(context, question);
-	const rendered = await optionalPlan(brief, intent, options);
-	if (validateEvidence(rendered, context)) return rendered;
+	const { brief, intent, attemptedClassification } = await historicalBrief(context, question, options);
+	if (validateEvidence(brief, context)) {
+		// Only one provider request per question. An ambiguous question uses the
+		// budget for view selection; explicit questions can use reference ordering.
+		return attemptedClassification ? brief : optionalPlan(brief, intent, options);
+	}
 	return {
 		...brief,
 		status: "limited",
+		engine: "deterministic",
 		sections: [
 			limitation(
 				"The replay evidence could not be verified. Try another scoped question.",
